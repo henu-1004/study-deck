@@ -1,0 +1,92 @@
+/* Study Deck — base tokens, reset, typography, themes */
+:root {
+  --ground: #F3F5F8;
+  --card: #FFFFFF;
+  --card-2: #FAFBFC;
+  --fill: #F1F3F6;
+  --line: rgb(15 23 42 / .07);
+  --line-strong: rgb(15 23 42 / .14);
+  --text: #111827;
+  --quiet: #64748B;
+  --faint: #94A3B8;
+  --key: #111827;
+  --on-key: #FFFFFF;
+  --accent: #059669;
+  --accent-bg: rgb(5 150 105 / .12);
+  --ai: #6D5BD0;
+  --ai-bg: rgb(109 91 208 / .12);
+  --green: #16A34A;
+  --green-bg: rgb(22 163 74 / .12);
+  --amber: #D97706;
+  --amber-bg: rgb(217 119 6 / .12);
+  --red: #DC2626;
+  --red-bg: rgb(220 38 38 / .12);
+  --code-bg: #16181D;
+  --code-text: #E5E7EB;
+  --shadow: 0 10px 30px rgb(15 23 42 / .10);
+  --radius: 20px;
+  --topbar-h: 60px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0D0F13;
+    --card: #161920;
+    --card-2: #1B1F27;
+    --fill: rgb(255 255 255 / .06);
+    --line: rgb(255 255 255 / .08);
+    --line-strong: rgb(255 255 255 / .16);
+    --text: #F1F5F9;
+    --quiet: #94A3B8;
+    --faint: #64748B;
+    --key: #F8FAFC;
+    --on-key: #0F172A;
+    --green: #4ADE80;
+    --green-bg: rgb(74 222 128 / .14);
+    --amber: #FBBF24;
+    --amber-bg: rgb(251 191 36 / .14);
+    --red: #F87171;
+    --red-bg: rgb(248 113 113 / .14);
+    --ai: #A99BF5;
+    --ai-bg: rgb(169 155 245 / .16);
+    --code-bg: #0F1116;
+    --code-text: #E5E7EB;
+    --shadow: 0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden], .hidden { display: none !important; }
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input, select, textarea { font-family: inherit; }
+button { color: inherit; }
+a { color: var(--accent); }
+code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+h1, h2, h3, p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.2em; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection { background: var(--accent-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko" data-view="home" data-mod="home">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Study Deck — 코테·Java·SQL·CS·면접을 한 곳에서 공부하는 개인 학습 허브" />
+  <meta name="color-scheme" content="light dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; connect-src 'self' https://generativelanguage.googleapis.com https://*.goatcounter.com; img-src 'self' data: https://*.goatcounter.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <title>Study Deck — 백엔드 신입 학습 허브</title>
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/chat.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brand-btn" role="button" tabindex="0" aria-label="홈으로">
+          <span class="brand-mark">SD</span>
+          <span class="brand-name">Study Deck</span>
+        </div>
+        <nav class="nav-tabs" id="main-tabs" aria-label="과목 탭">
+          <button class="nav-tab" data-mod="home" type="button">홈</button>
+          <button class="nav-tab" data-mod="ct" type="button">코테</button>
+          <button class="nav-tab" data-mod="jg" type="button">Java</button>
+          <button class="nav-tab" data-mod="sq" type="button">SQL</button>
+          <button class="nav-tab" data-mod="cs" type="button">CS</button>
+          <button class="nav-tab" data-mod="iv" type="button"><span class="lock-ico" id="iv-lock-ico" aria-hidden="true">🔒</span>면접</button>
+        </nav>
+        <button class="icon-btn" id="settings-btn" type="button" aria-label="설정" title="설정">⚙</button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <main class="content" id="content">
+        <section id="view-home" class="view" aria-label="홈"></section>
+        <section id="view-list" class="view hidden" aria-label="과목 목록"></section>
+        <section id="view-detail" class="view hidden" aria-label="학습 상세"></section>
+        <section id="view-interview" class="view hidden" aria-label="면접"></section>
+      </main>
+
+      <aside class="ai-panel" id="ai-panel" aria-label="AI 튜터" hidden>
+        <div class="ai-sheet-handle" aria-hidden="true"><span></span></div>
+        <header class="ai-head">
+          <div class="ai-title">
+            <span class="ai-dot" aria-hidden="true"></span>
+            <strong>AI 튜터</strong>
+            <span class="ai-model-badge" id="ai-model-badge">Gemini</span>
+          </div>
+          <div class="ai-head-actions">
+            <button class="ai-icon-btn" id="ai-clear-btn" type="button" title="이 항목의 대화 기록 지우기">지우기</button>
+            <button class="ai-icon-btn" id="ai-expand-btn" type="button" title="시트 확대/축소">확대</button>
+            <button class="ai-icon-btn" id="ai-close-btn" type="button" aria-label="AI 튜터 닫기">✕</button>
+          </div>
+        </header>
+
+        <div class="ai-context-bar">
+          <span id="ai-ctx-summary">문제 · 코드 · 메모 연결됨</span>
+          <button class="ai-link-btn" id="ai-ctx-toggle" type="button" aria-expanded="false">컨텍스트 설정</button>
+        </div>
+        <div class="ai-ctx-panel hidden" id="ai-ctx-panel">
+          <label><input type="checkbox" data-ctx="problem" checked /> 현재 문제·예시</label>
+          <label><input type="checkbox" data-ctx="code" checked /> 작성 중인 코드·답변</label>
+          <label><input type="checkbox" data-ctx="memo" checked /> 내 메모</label>
+          <label><input type="checkbox" data-ctx="status" checked /> 학습 상태</label>
+          <p class="ai-ctx-note">모범 답안과 CS 퀴즈 정답은 어떤 경우에도 전송하지 않습니다. 선택한 내용은 현재 항목에 한해 Google Gemini API로 전송됩니다.</p>
+        </div>
+
+        <div class="ai-modes" id="ai-modes" role="group" aria-label="AI 응답 모드">
+          <button class="ai-mode active" data-mode="concept" type="button">개념 설명</button>
+          <button class="ai-mode" data-mode="hint" type="button">힌트만</button>
+          <button class="ai-mode" data-mode="grade" type="button">내 코드·답변 채점</button>
+        </div>
+
+        <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+
+        <div class="ai-nokey hidden" id="ai-nokey">
+          <p>Gemini API 키를 연결하면 AI 튜터를 사용할 수 있습니다. 일반 학습 기능은 계속 이용할 수 있습니다.</p>
+          <button class="btn btn-ai btn-sm" id="ai-open-settings" type="button">API 키 설정</button>
+        </div>
+
+        <div class="ai-quick" id="ai-quick" aria-label="빠른 질문"></div>
+
+        <div class="ai-composer">
+          <textarea id="ai-input" rows="2" placeholder="현재 문제에 대해 질문하거나 코드 검토를 요청하세요." aria-label="AI 튜터에게 보낼 메시지"></textarea>
+          <div class="ai-composer-row">
+            <span class="ai-hint">Ctrl/⌘+Enter 전송</span>
+            <button class="btn btn-fill btn-sm hidden" id="ai-stop-btn" type="button">■ 생성 중지</button>
+            <button class="btn btn-ai btn-sm" id="ai-send-btn" type="button">전송</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <button class="ai-fab" id="ai-fab" type="button">💬 AI 튜터</button>
+
+    <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal">
+        <header class="modal-head">
+          <h2 id="settings-title">설정</h2>
+          <button class="icon-btn" id="settings-close" type="button" aria-label="닫기">✕</button>
+        </header>
+
+        <section class="modal-section">
+          <h3>Gemini AI 튜터 (BYOK)</h3>
+          <p class="modal-desc">본인 Gemini API 키를 입력하세요. 키는 이 브라우저의 <code>localStorage</code>(<code>sd_gemini_key</code>)에만 저장되고 다른 곳으로 전송되지 않습니다. 무료 티어는 입력이 Google 제품 개선에 사용될 수 있습니다.</p>
+          <label class="field-label" for="key-input">API 키</label>
+          <div class="field-row">
+            <input type="password" id="key-input" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+            <button class="btn btn-fill btn-sm" id="key-toggle" type="button">보기</button>
+          </div>
+          <label class="field-label" for="model-select">모델</label>
+          <select class="select" id="model-select">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (기본)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          </select>
+          <div class="modal-actions">
+            <button class="btn btn-key btn-sm" id="key-save" type="button">저장</button>
+            <button class="btn btn-fill btn-sm" id="key-test" type="button">연결 테스트</button>
+            <button class="btn btn-danger btn-sm" id="key-delete" type="button">키 삭제</button>
+          </div>
+          <p class="field-status" id="key-status" role="status"></p>
+        </section>
+
+        <section class="modal-section">
+          <h3>진도 백업</h3>
+          <p class="modal-desc">진도·메모·코드·AI 대화를 JSON 파일로 내보내거나 불러옵니다. API 키와 면접 자료는 백업에 포함되지 않습니다.</p>
+          <div class="modal-actions">
+            <button class="btn btn-fill btn-sm" id="backup-export" type="button">진도 내보내기</button>
+            <button class="btn btn-fill btn-sm" id="backup-import-btn" type="button">진도 불러오기</button>
+            <input type="file" id="backup-import-input" accept="application/json,.json" hidden />
+          </div>
+        </section>
+
+        <section class="modal-section">
+          <h3>면접 자료</h3>
+          <p class="modal-desc">면접 탭은 비밀번호로 암호화되어 이 브라우저에서만 복호화됩니다. 비밀번호와 복호화 내용은 저장되지 않으며, 15분 동안 사용이 없으면 자동으로 잠깁니다. 새로고침하거나 탭을 닫아도 잠깁니다.</p>
+        </section>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!--
+    방문자 통계 (GoatCounter)
+    계정을 만든 뒤 사이트 코드(예: myhub)를 받으면 아래 스크립트 주석을 풀고 goatcounter 부분을 사이트 코드로 바꾸세요.
+    <script data-goatcounter="https://goatcounter.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    현재는 자리표시자(goatcounter)라 로드하지 않으며, js/app.js 상단의 GOATCOUNTER_CODE 값만 바꿔도 자동 로드됩니다.
+  -->
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
