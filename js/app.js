@@ -785,11 +785,16 @@ function closeSettings() {
 
 function describeTestError(err) {
   const s = err && err.status;
+  const detail = (err && err.message) ? String(err.message).slice(0, 160) : '';
   if (s === 401 || s === 403) return '키가 유효하지 않거나 권한이 없습니다 (' + s + '). 발급한 API 키를 다시 확인해 주세요.';
   if (s === 429) return '요청 한도를 초과했습니다 (429). 잠시 후 다시 시도해 주세요.';
-  if (s === 404 || s === 400) return '이 모델을 사용할 수 없습니다 (' + s + '). 다른 모델을 선택해 보세요.';
+  if (s === 400) {
+    if (/api key/i.test(detail)) return 'API 키가 유효하지 않습니다 (400). 발급한 키를 다시 확인해 주세요.';
+    return '요청이 거부되었습니다 (400)' + (detail ? ': ' + detail : '') + '. 모델을 확인해 주세요.';
+  }
+  if (s === 404) return '이 모델을 사용할 수 없습니다 (404). 다른 모델을 선택해 보세요.';
   if (s >= 500) return 'Gemini 서버 오류(' + s + ')입니다. 잠시 후 다시 시도해 주세요.';
-  return '연결 실패: ' + ((err && err.message) || '네트워크 오류');
+  return '연결 실패: ' + (detail || '네트워크 오류');
 }
 
 function wireSettings() {

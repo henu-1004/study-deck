@@ -248,7 +248,11 @@ function describeError(err) {
     return { text: '선택한 모델을 찾을 수 없습니다 (404). 설정에서 다른 모델을 선택해 주세요.', needSettings: true, retry: true };
   }
   if (status === 400) {
-    return { text: '요청이 거부되었습니다 (400). 모델 이름이나 입력 길이를 확인해 주세요.', needSettings: false, retry: true };
+    const d = String((err && err.message) || '').slice(0, 140);
+    if (/api key/i.test(d)) {
+      return { text: 'API 키가 유효하지 않습니다 (400). 설정에서 Gemini API 키를 확인해 주세요.', needSettings: true, retry: true };
+    }
+    return { text: '요청이 거부되었습니다 (400). 모델 이름이나 입력 길이를 확인해 주세요.' + (d ? ' (' + d + ')' : ''), needSettings: false, retry: true };
   }
   if (status && status >= 500) {
     return { text: 'Gemini 서버 오류(' + status + ')가 발생했습니다. 잠시 후 다시 시도해 주세요.', needSettings: false, retry: true };
