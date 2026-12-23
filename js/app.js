@@ -4,6 +4,7 @@ import * as vault from './vault.js';
 import { initChat, setChatItem, refreshChat, isChatStreaming } from './chat.js';
 import { initSheet, openPanel, closePanel, togglePanel, isPanelOpen } from './sheet.js';
 import { parseHash, navigate, onRoute, startRouter } from './router.js';
+import { resolveSkillLinks } from './skill-links.js';
 import { MODELS, testConnection } from './gemini.js';
 
 // GoatCounter: replace 'goatcounter' with your site code (e.g. 'myhub') to start counting.
@@ -204,6 +205,21 @@ function badgeInfo(mod, x) {
 }
 
 /* ---------- HOME ---------- */
+function renderSkillPanel() {
+  const result = resolveSkillLinks(location.search);
+  if (!result.requested.length) return '';
+  const rows = result.links.map(function (link) {
+    return '<a class="btn btn-fill" style="display:block;text-align:left;text-decoration:none;margin-top:8px;" href="' + esc(link.hash) + '">' +
+      esc(link.label) + ' <span class="caption">· ' + esc(link.skills.join(', ')) + '</span></a>';
+  }).join('');
+  return '<section class="card" aria-label="공고 관련 학습">' +
+    '<div class="today-title">공고 관련 학습</div>' +
+    '<p class="caption">공고의 요구 기술과 연관된 기존 학습 자료입니다. 관련 기초 주제도 함께 표시합니다.</p>' +
+    (rows || '<p class="caption" style="margin-top:8px;">현재 연결된 자료가 없습니다. 아래 일반 과목에서 학습할 수 있어요.</p>') +
+    (result.unsupported.length ? '<p class="caption" style="margin-top:12px;">아직 연결된 자료 없음: ' + esc(result.unsupported.join(', ')) + '</p>' : '') +
+    '</section>';
+}
+
 function renderHome() {
   const view = document.getElementById('view-home');
   const keys = ['ct', 'jg', 'sq', 'cs'];
@@ -254,7 +270,7 @@ function renderHome() {
   }
   if (!resume) resume = { mod: 'ct', item: state.mods.ct.items[0] };
 
-  view.innerHTML =
+  view.innerHTML = renderSkillPanel() +
     '<section class="card hero">' +
       '<div class="header-top">' +
         '<div>' +
