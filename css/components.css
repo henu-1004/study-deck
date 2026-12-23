@@ -238,3 +238,28 @@ textarea.memo-editor { min-height: 78px; }
   .stat-big { font-size: 26px; }
   .detail-title { font-size: 18px; }
 }
+
+/* ---------- Skill filter (deep link ?skills= / ?q=) ---------- */
+.skill-hero { display: flex; flex-direction: column; gap: 10px; }
+.skill-hero-title { font-size: 20px; font-weight: 800; line-height: 1.35; margin: 0; text-wrap: balance; }
+.skill-count { font-size: 14px; font-weight: 700; color: var(--accent); margin-left: 2px; }
+.skill-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-chip {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-bg); color: var(--accent);
+}
+.skill-chip.none { background: var(--fill); color: var(--quiet); }
+.skill-chip-key { font-weight: 500; opacity: .7; }
+.skill-chip-n { font-size: 11px; font-weight: 800; padding: 0 5px; border-radius: 999px; background: rgb(255 255 255 / .55); }
+.skill-chip.none .skill-chip-n { background: var(--card); }
+@media (prefers-color-scheme: dark) {
+  .skill-chip-n { background: rgb(0 0 0 / .25); }
+}
+.skill-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.skill-links { display: flex; flex-direction: column; gap: 8px; }
+.skill-links .btn { justify-content: flex-start; text-align: left; white-space: normal; min-height: 42px; }
+.group-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.group-head-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.group-title { font-size: 15px; font-weight: 800; }
+.group-more { width: 100%; margin-top: 6px; }

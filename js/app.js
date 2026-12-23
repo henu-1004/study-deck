@@ -5,6 +5,7 @@ import { initChat, setChatItem, refreshChat, isChatStreaming } from './chat.js';
 import { initSheet, openPanel, closePanel, togglePanel, isPanelOpen } from './sheet.js';
 import { parseHash, navigate, onRoute, startRouter } from './router.js';
 import { resolveSkillLinks } from './skill-links.js';
+import { parseSkillQuery, filterStudyData } from './skill-filter.js';
 import { MODELS, testConnection } from './gemini.js';
 
 // GoatCounter: replace 'goatcounter' with your site code (e.g. 'myhub') to start counting.
@@ -205,23 +206,151 @@ function badgeInfo(mod, x) {
 }
 
 /* ---------- HOME ---------- */
-function renderSkillPanel() {
-  const result = resolveSkillLinks(location.search);
-  if (!result.requested.length) return '';
-  const rows = result.links.map(function (link) {
-    return '<a class="btn btn-fill" style="display:block;text-align:left;text-decoration:none;margin-top:8px;" href="' + esc(link.hash) + '">' +
-      esc(link.label) + ' <span class="caption">· ' + esc(link.skills.join(', ')) + '</span></a>';
+function clearSkillFilter() {
+  const params = new URLSearchParams(location.search);
+  params.delete('skills');
+  params.delete('q');
+  const qs = params.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+}
+
+function filterHeroHtml(result) {
+  const chips = result.requested.map(function (t) {
+    const label = t.label && t.label !== t.value
+      ? esc(t.label) + ' <span class="skill-chip-key">' + esc(t.value) + '</span>'
+      : esc(t.value);
+    return '<span class="skill-chip' + (t.matched ? '' : ' none') + '">' + label +
+      ' <span class="skill-chip-n">' + t.matched + '</span></span>';
   }).join('');
-  return '<section class="card" aria-label="공고 관련 학습">' +
-    '<div class="today-title">공고 관련 학습</div>' +
-    '<p class="caption">공고의 요구 기술과 연관된 기존 학습 자료입니다. 관련 기초 주제도 함께 표시합니다.</p>' +
-    (rows || '<p class="caption" style="margin-top:8px;">현재 연결된 자료가 없습니다. 아래 일반 과목에서 학습할 수 있어요.</p>') +
-    (result.unsupported.length ? '<p class="caption" style="margin-top:12px;">아직 연결된 자료 없음: ' + esc(result.unsupported.join(', ')) + '</p>' : '') +
+
+  const hasMatch = result.total > 0;
+  const title = hasMatch
+    ? (result.requested.length === 1
+        ? '‘' + esc(result.requested[0].value) + '’ 관련 학습'
+        : '요청 기술 관련 학습')
+    : '연결된 학습 자료를 찾지 못했어요';
+
+  let note;
+  if (!hasMatch) {
+    note = '<p class="caption">위 기술에 해당하는 주제는 아직 Study Deck에 없습니다. 전체 홈에서 다른 과목을 둘러보세요.</p>';
+  } else if (result.unmatched.length) {
+    note = '<p class="caption">제목·요약·태그가 맞는 과목과 주제를 모았습니다. 아직 자료가 없는 기술: <b>' + esc(result.unmatched.join(', ')) + '</b></p>';
+  } else {
+    note = '<p class="caption">제목·요약·태그가 맞는 과목과 주제를 모았습니다. 항목을 누르면 바로 열립니다.</p>';
+  }
+
+  return '<section class="card skill-hero" aria-label="기술 스택 학습 결과">' +
+    '<div class="caption">공고 스택으로 찾은 학습</div>' +
+    '<h1 class="skill-hero-title">' + title +
+      (hasMatch ? ' <span class="skill-count">' + result.total + '개</span>' : '') + '</h1>' +
+    '<div class="skill-chip-row">' + chips + '</div>' +
+    note +
+    '<div class="skill-actions">' +
+      '<button class="btn btn-key btn-sm" id="filter-clear-btn" type="button">전체 보기 · 필터 해제</button>' +
+    '</div>' +
+  '</section>';
+}
+
+function filterCuratedHtml(result) {
+  const ids = result.requested
+    .filter(function (t) { return t.matched && /^[a-z0-9][a-z0-9-]{0,39}$/.test(t.id); })
+    .map(function (t) { return t.id; });
+  if (!ids.length) return '';
+  const curated = resolveSkillLinks('?skills=' + encodeURIComponent(ids.join(',')));
+  if (!curated.links.length) return '';
+  const links = curated.links.map(function (link) {
+    return '<a class="btn btn-fill btn-sm" href="' + esc(link.hash) + '">' + esc(link.label) +
+      ' <span class="caption">· ' + esc(link.skills.join(', ')) + '</span></a>';
+  }).join('');
+  return '<section class="card" aria-label="추천 바로가기">' +
+    '<div class="today-title" style="margin-bottom:6px;">추천 바로가기</div>' +
+    '<div class="skill-links">' + links + '</div>' +
+  '</section>';
+}
+
+function filterGroupsHtml(result) {
+  const LIMIT = 5;
+  return result.groups.map(function (g) {
+    const m = state.mods[g.mod];
+    if (!m) return '';
+    const rows = g.items.map(function (entry, idx) {
+      const x = entry.item;
+      const b = badgeInfo(g.mod, x);
+      const extra = idx >= LIMIT ? ' extra hidden' : '';
+      const meta = m.meta(x) + ' · ' + entry.matched.join(', ');
+      return '<button class="row' + extra + '" type="button" data-mod="' + esc(g.mod) + '" data-id="' + esc(x.id) + '">' +
+        '<div class="row-left"><span class="dot ' + b.cls + '"></span>' +
+          '<div style="min-width:0"><div class="row-title">' + esc(x.title) + '</div>' +
+          '<div class="row-meta">' + esc(meta) + '</div></div></div>' +
+        '<span class="tag ' + b.cls + '">' + esc(b.lbl) + '</span>' +
+      '</button>';
+    }).join('');
+    const more = g.total > LIMIT
+      ? '<button class="btn btn-fill btn-sm group-more" type="button">더 보기 (+' + (g.total - LIMIT) + ')</button>'
+      : '';
+    return '<section class="card" aria-label="' + esc(m.name) + ' 학습 결과">' +
+      '<div class="group-head">' +
+        '<div class="group-head-left">' +
+          '<span class="sub-pill" style="background:' + m.bg + ';color:' + m.color + ';">' + esc(m.name) + '</span>' +
+          '<span class="group-title">' + esc(m.listTitle) + '</span>' +
+          '<span class="caption">' + g.total + '개</span>' +
+        '</div>' +
+        '<button class="btn btn-fill btn-xs" type="button" data-list="' + esc(g.mod) + '">과목 전체 보기 →</button>' +
+      '</div>' +
+      '<div class="list">' + rows + '</div>' + more +
     '</section>';
+  }).join('');
+}
+
+function bindFilterActions(view) {
+  const clearBtn = view.querySelector('#filter-clear-btn');
+  if (clearBtn) clearBtn.addEventListener('click', function () {
+    clearSkillFilter();
+    toast('필터를 해제하고 전체 홈을 표시합니다.');
+    renderHome();
+    document.title = 'Study Deck — 백엔드 신입 학습 허브';
+  });
+  view.querySelectorAll('[data-list]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.filter = 'all';
+      navigate({ view: 'list', mod: btn.getAttribute('data-list') });
+    });
+  });
+  view.querySelectorAll('.row[data-id]').forEach(function (row) {
+    row.addEventListener('click', function () {
+      navigate({ view: 'detail', mod: row.getAttribute('data-mod'), id: row.getAttribute('data-id') });
+    });
+  });
+  view.querySelectorAll('.group-more').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const card = btn.closest('section');
+      if (card) card.querySelectorAll('.row.extra.hidden').forEach(function (r) { r.classList.remove('hidden'); });
+      btn.remove();
+    });
+  });
+}
+
+function renderFilteredHome(view, result) {
+  const hero = filterHeroHtml(result);
+  if (!result.total) {
+    renderDefaultHome(view, hero);
+  } else {
+    view.innerHTML = hero + filterCuratedHtml(result) + filterGroupsHtml(result);
+  }
+  bindFilterActions(view);
 }
 
 function renderHome() {
   const view = document.getElementById('view-home');
+  const parsed = parseSkillQuery(location.search);
+  if (parsed.active) {
+    renderFilteredHome(view, filterStudyData(state.mods, parsed));
+    return;
+  }
+  renderDefaultHome(view);
+}
+
+function renderDefaultHome(view, topHtml) {
   const keys = ['ct', 'jg', 'sq', 'cs'];
   let totalDone = 0;
   let totalItems = 0;
@@ -270,7 +399,7 @@ function renderHome() {
   }
   if (!resume) resume = { mod: 'ct', item: state.mods.ct.items[0] };
 
-  view.innerHTML = renderSkillPanel() +
+  view.innerHTML = (topHtml || '') +
     '<section class="card hero">' +
       '<div class="header-top">' +
         '<div>' +
@@ -995,7 +1124,9 @@ function applyRoute(route) {
 
   if (view === 'home') {
     renderHome();
-    document.title = 'Study Deck — 백엔드 신입 학습 허브';
+    document.title = parseSkillQuery(location.search).active
+      ? '관련 학습 찾기 · Study Deck'
+      : 'Study Deck — 백엔드 신입 학습 허브';
   } else if (view === 'list') {
     renderList(mod);
     document.title = SUBJECT_NAME[mod] + ' 목록 · Study Deck';
